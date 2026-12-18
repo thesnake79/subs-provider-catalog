@@ -1,0 +1,65 @@
+{
+  "name": "Subs Provider Catalog",
+  "providers": [
+    {
+      "manifest": {
+        "api_version": "bazarr.provider-hub.v1",
+        "bundle_sha256": "ce7c7756167c5d3b2a8098e0898d1f99cc1f137fe9795a5677af2a48430c6483",
+        "config_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "request_delay_ms": {
+              "default": 0,
+              "description": "Optional politeness delay between HTTP calls to subsunacs.net.",
+              "maximum": 5000,
+              "minimum": 0,
+              "title": "Delay between requests (ms)",
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "dependencies": {
+          "requirements": [
+            {
+              "hashes": [
+                "sha256:877285e6adab3d6b0f9b295d954d121fc21a0305be8526038218e8f08be76df6"
+              ],
+              "name": "ua-generator",
+              "version": "2.1.6"
+            }
+          ]
+        },
+        "description": "Scrapes SubsUnacs for Bulgarian and English movie and episode subtitles. Fixed to fetch the archive from the clean subtitle URL (site changed how it serves downloads). ZIP/RAR/7Z archives are extracted host-side.",
+        "entry_class": "SubsUnacsProvider",
+        "entry_module": "provider",
+        "files": {
+          "provider.py": "863fc5f81d94078269c632716cfaa3d18c2016cd35dd97d1830547de7a78bc38"
+        },
+        "languages": [
+          "bul",
+          "eng"
+        ],
+        "name": "my subsunacs",
+        "provider_id": "my_subsunacs",
+        "schema_version": 1,
+        "secret_fields": [],
+        "source": {
+          "catalog_url": "https://github.com/thesnake79/subs-provider-catalog/blob/main/catalog.json",
+          "commit": "0000000000000000000000000000000000000000",
+          "path": "providers/my_subsunacs",
+          "ref": "main",
+          "repo": "thesnake79/subs-provider-catalog",
+          "trusted": false,
+          "type": "github"
+        },
+        "supported_media": [
+          "movie",
+          "episode"
+        ],
+        "version": "0.1.7"
+      }
+    }
+  ],
+  "schema_version": 1
+}
