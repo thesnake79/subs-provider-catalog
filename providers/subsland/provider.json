@@ -1,7 +1,7 @@
 {
   "api_version": "bazarr.provider-hub.v1",
   "author": "Hermes",
-  "bundle_sha256": "84edade36cceb16d1e798609571140bf2d9342d5df810da43b7ee935883d073a",
+  "bundle_sha256": "3da5f0c44233ff6d5919a7ad57a627b45695e3732e74a7341d098af6c379d694",
   "config_schema": {
     "properties": {
       "cookie": {
