@@ -1,6 +1,6 @@
 {
   "api_version": "bazarr.provider-hub.v1",
-  "bundle_sha256": "ce7c7756167c5d3b2a8098e0898d1f99cc1f137fe9795a5677af2a48430c6483",
+  "bundle_sha256": "fd5058fa5131bf7067acaccf9ba15335122ab9e3e1f876d2f64c72f8b1606e1f",
   "config_schema": {
     "additionalProperties": false,
     "properties": {
@@ -26,11 +26,11 @@
       }
     ]
   },
-  "description": "Scrapes SubsUnacs for Bulgarian and English movie and episode subtitles. Fixed to fetch the archive from the clean subtitle URL (site changed how it serves downloads). ZIP/RAR/7Z archives are extracted host-side.",
+  "description": "Scrapes SubsUnacs for Bulgarian and English movie and episode subtitles. Fixed to fetch the archive from the clean subtitle URL (site changed how it serves downloads). ZIP/RAR/7Z archives are extracted host-side. Season packs (\"<Series> - <SS> - Complete Season\") are now found by episode searches: a season-level query is merged into episode results, pack rows carry the season parsed from their title, matched packs report season+episode matches, and the download payload carries the searched episode so ZIP members can be pinned.",
   "entry_class": "SubsUnacsProvider",
   "entry_module": "provider",
   "files": {
-    "provider.py": "863fc5f81d94078269c632716cfaa3d18c2016cd35dd97d1830547de7a78bc38"
+    "provider.py": "c776c45579e5cf7cf0be97f6a64386f70b23b35e67e82a713245112683038d27"
   },
   "languages": [
     "bul",
@@ -53,5 +53,5 @@
     "movie",
     "episode"
   ],
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

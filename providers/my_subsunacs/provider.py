@@ -51,6 +51,14 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
 _NON_ALNUM_RE = re.compile(r"[\W_]+", re.UNICODE)
 _TITLE_EPISODE_RE = re.compile(r"\s(?P<season>\d{1,2})x(?P<episode>\d{1,3})(?:\b|$)", re.I)
+# Season-pack row titles: "<Series> - <SS> - Complete Season" (the site's pack
+# naming). The number must be a standalone token (the lookarounds stop "100"
+# inside "The 100 - 01 - Complete Season" from matching) and the word "season"
+# is required, so movie titles like "A Dry White Season" never match.
+_SEASON_PACK_RE = re.compile(
+    r"(?<!\d)(?P<season>\d{1,2})(?!\d)\s*[-–—.]?\s*(?:complete|full)?\s*[-–—.]?\s*season\b",
+    re.I,
+)
 
 
 def parse_search_results(body):
@@ -71,6 +79,15 @@ def parse_search_results(body):
         year_match = _YEAR_RE.search(title_cell)
         rating_match = _RATING_RE.search(cells[3] if len(cells) > 3 else "")
         title, season, episode = _title_and_episode_from_text(anchor["body"])
+        season_pack = False
+        if episode is None and season is None:
+            # No SxxEyy marker: the row may be a season pack ("<Series> - <SS> -
+            # Complete Season"). Extract its season so episode searches can match
+            # it against the requested season.
+            pack_match = _SEASON_PACK_RE.search(title)
+            if pack_match:
+                season = int(pack_match.group("season"))
+                season_pack = True
         rows.append(
             {
                 "subtitle_id": _subtitle_id_from_href(href),
@@ -79,6 +96,7 @@ def parse_search_results(body):
                 "title": title,
                 "season": season,
                 "episode": episode,
+                "season_pack": season_pack,
                 "year": int(year_match.group("year")) if year_match else None,
                 "num_cds": _parse_int(cells[1] if len(cells) > 1 else ""),
                 "fps": _parse_float(cells[2] if len(cells) > 2 else ""),
@@ -108,6 +126,24 @@ def parse_detail_entries(body):
     return entries
 
 
+def _merge_rows(primary, secondary):
+    """Append rows from *secondary* that *primary* does not already hold.
+
+    Dedupes on page_url (a row's stable identity across result sets) so a
+    subtitle listed by both the episode-level and the season-level query is
+    processed once.
+    """
+    merged = list(primary or [])
+    seen = {row.get("page_url") for row in merged}
+    for row in secondary or []:
+        key = row.get("page_url")
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(row)
+    return merged
+
+
 def derive_matches(video, item):
     video = video or {}
     matches = []
@@ -119,6 +155,20 @@ def derive_matches(video, item):
             matches.append("season")
         if episode is not None and video.get("episode") is not None and episode == int(video.get("episode")):
             matches.append("episode")
+        # A season pack covers every episode of its season: for an episode search
+        # of the same season the pack IS that episode's subtitle. Report
+        # season+episode so the host's episode-candidate gate (which requires
+        # {"season","episode"} plus series) accepts the candidate. The download
+        # pins the episode's archive member when the archive is listable; the
+        # host's episode pick fails loudly on a true no-match.
+        if item.get("season_pack") and "episode" not in matches:
+            row_season = _safe_int(item.get("season"))
+            if (row_season is not None
+                    and row_season == _safe_int(video.get("season"))
+                    and _safe_int(video.get("episode")) is not None):
+                if "season" not in matches:
+                    matches.append("season")
+                matches.append("episode")
     else:
         if _title_matches(video.get("title"), item.get("title")):
             matches.append("title")
@@ -173,6 +223,7 @@ class SubsUnacsProvider:
             media_type = "episode"
             search_series = _search_title(video.get("series"), TV_NAME_FIXES)
             title = _episode_query_title(search_series, video)
+            season_title = f"{search_series} {int(video.get('season')):02d}"
             match_video = {**video, "series": search_series}
         elif video.get("kind") == "movie":
             if not video.get("title"):
@@ -188,8 +239,19 @@ class SubsUnacsProvider:
         config = dict(config or {})
         for alpha3, variants in requested.items():
             _sleep(config)
-            rows = parse_search_results(self._http_post(SEARCH_URL, _search_payload(video, title, alpha3), referer=HOME_URL))
-            for row in rows[:20]:
+            rows = parse_search_results(self._http_post(SEARCH_URL, _search_payload(video, title, alpha3), referer=HOME_URL))[:20]
+            if media_type == "episode":
+                # Season packs are titled "<Series> - <SS> - Complete Season" and
+                # the site's search does not surface them for the
+                # "<series> <SS> <EE>" episode query; a season-level query does.
+                # Merge both result sets (deduped) so packs become candidates for
+                # episode searches of the season they cover.
+                _sleep(config)
+                season_rows = parse_search_results(
+                    self._http_post(SEARCH_URL, _search_payload(video, season_title, alpha3), referer=HOME_URL)
+                )[:20]
+                rows = _merge_rows(rows, season_rows)
+            for row in rows:
                 if not _row_matches_video(row, match_video, media_type):
                     continue
                 _sleep(config)
@@ -204,6 +266,13 @@ class SubsUnacsProvider:
                         if not _variant_matches_entry(variant, entry["filename"]):
                             continue
                         item = {**row, **entry, "media_type": media_type, "language": variant}
+                        if media_type == "episode" and item.get("episode") is None:
+                            # Season pack (or episode-less row): the candidate serves
+                            # the episode Bazarr searched for; carry its season/episode
+                            # so download() can pin the archive member for it.
+                            item["episode"] = video.get("episode")
+                            if item.get("season") is None:
+                                item["season"] = video.get("season")
                         key = (row["download_url"], _entry_identity(entry), _language_variant_key(variant))
                         if key in seen:
                             continue

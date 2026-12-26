@@ -4,7 +4,7 @@
     {
       "manifest": {
         "api_version": "bazarr.provider-hub.v1",
-        "bundle_sha256": "ce7c7756167c5d3b2a8098e0898d1f99cc1f137fe9795a5677af2a48430c6483",
+        "bundle_sha256": "fd5058fa5131bf7067acaccf9ba15335122ab9e3e1f876d2f64c72f8b1606e1f",
         "config_schema": {
           "additionalProperties": false,
           "properties": {
@@ -30,11 +30,11 @@
             }
           ]
         },
-        "description": "Scrapes SubsUnacs for Bulgarian and English movie and episode subtitles. Fixed to fetch the archive from the clean subtitle URL (site changed how it serves downloads). ZIP/RAR/7Z archives are extracted host-side.",
+        "description": "Scrapes SubsUnacs for Bulgarian and English movie and episode subtitles. Fixed to fetch the archive from the clean subtitle URL (site changed how it serves downloads). ZIP/RAR/7Z archives are extracted host-side. Season packs (\"<Series> - <SS> - Complete Season\") are now found by episode searches: a season-level query is merged into episode results, pack rows carry the season parsed from their title, matched packs report season+episode matches, and the download payload carries the searched episode so ZIP members can be pinned.",
         "entry_class": "SubsUnacsProvider",
         "entry_module": "provider",
         "files": {
-          "provider.py": "863fc5f81d94078269c632716cfaa3d18c2016cd35dd97d1830547de7a78bc38"
+          "provider.py": "c776c45579e5cf7cf0be97f6a64386f70b23b35e67e82a713245112683038d27"
         },
         "languages": [
           "bul",
@@ -57,97 +57,7 @@
           "movie",
           "episode"
         ],
-        "version": "0.1.0"
-      }
-    },
-    {
-      "manifest": {
-        "api_version": "bazarr.provider-hub.v1",
-        "bundle_sha256": "3da5f0c44233ff6d5919a7ad57a627b45695e3732e74a7341d098af6c379d694",
-        "config_schema": {
-          "properties": {
-            "cookie": {
-              "default": "",
-              "description": "Cookie JSON array from logged-in subsland.com session (PHPSESSID, cf_clearance, sl_consent, uid, pass). Use the provider test to validate.",
-              "title": "Session Cookies (JSON)",
-              "type": "string"
-            },
-            "require_imdb": {
-              "default": false,
-              "description": "Reject rows that have no IMDb link when the video carries an imdb_id (instead of falling back to title+year matching).",
-              "title": "Require IMDb link on rows",
-              "type": "boolean"
-            },
-            "max_pages": {
-              "default": 3,
-              "description": "Max search result pages to fetch (1-10).",
-              "title": "Max pages",
-              "type": "integer"
-            },
-            "request_delay_ms": {
-              "default": 1200,
-              "description": "Delay between HTTP requests to subsland.com in milliseconds.",
-              "title": "Request delay (ms)",
-              "type": "integer"
-            },
-            "trawl_url": {
-              "default": "",
-              "description": "TRAWL-compatible endpoint for solving Cloudflare Turnstile (e.g. http://host:8191). Required only for auto-login when cookie expires.",
-              "title": "TRAWL URL",
-              "type": "string"
-            },
-            "username": {
-              "default": "",
-              "description": "SubsLand username for auto-login via TRAWL. Only needed if you want automatic re-login when cookies expire.",
-              "title": "SubsLand Username",
-              "type": "string"
-            },
-            "password": {
-              "default": "",
-              "description": "SubsLand password for auto-login via TRAWL. Only needed if you want automatic re-login when cookies expire.",
-              "title": "SubsLand Password",
-              "type": "string"
-            }
-          },
-          "required": [
-            "cookie"
-          ],
-          "type": "object"
-        },
-        "dependencies": {
-          "requirements": []
-        },
-        "description": "Bulgarian subtitles from subsland.com (category=1, cp1251 encoding, cookie auth). Strict client-side filtering: exact IMDb match required when the row carries an IMDb link; otherwise all title/series tokens + year must match; season/episode code must match exactly.",
-        "entry_class": "SubsLandProvider",
-        "entry_module": "provider",
-        "files": {
-          "provider.py": "84edade36cceb16d1e798609571140bf2d9342d5df810da43b7ee935883d073a"
-        },
-        "languages": [
-          "bul"
-        ],
-        "name": "SubsLand",
-        "provider_id": "subsland",
-        "schema_version": 1,
-        "secret_fields": [
-          "cookie",
-          "username",
-          "password"
-        ],
-        "source": {
-          "catalog_url": "https://github.com/thesnake79/subs-provider-catalog/blob/main/catalog.json",
-          "commit": "0000000000000000000000000000000000000000",
-          "path": "providers/subsland",
-          "ref": "main",
-          "repo": "thesnake79/subs-provider-catalog",
-          "trusted": false,
-          "type": "github"
-        },
-        "supported_media": [
-          "movie",
-          "episode"
-        ],
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     }
   ],
