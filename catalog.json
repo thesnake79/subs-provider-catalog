@@ -63,13 +63,12 @@
     {
       "manifest": {
         "api_version": "bazarr.provider-hub.v1",
-        "bundle_sha256": "868d4bfcd7ac15a317331fc251b1b3c6f5efff871d47a5136308c5116119d021",
+        "bundle_sha256": "e74b71fbec8f021a62e3ae863d2d47cf17618429ddd1cd4c933088c4e5bc6978",
         "config_schema": {
           "additionalProperties": false,
           "properties": {
             "proxy_url": {
-              "default": "http://haproxy-proxy:8080",
-              "description": "Forward proxy used for every request to vladoon.com. The site 403-blocks the Unraid host IP; the haproxy pool rotates Bulgarian/German exit IPs. Empty string = direct connection (will 403; debugging only).",
+              "description": "Forward proxy used for every request to vladoon.com (the site 403-blocks direct requests from your host). Enter your proxy pool's URL, e.g. http://proxy-host:port on your Docker network. Empty string = direct connection (will 403; debugging only).",
               "title": "Proxy URL",
               "type": "string"
             },
@@ -82,6 +81,9 @@
               "type": "integer"
             }
           },
+          "required": [
+            "proxy_url"
+          ],
           "type": "object"
         },
         "dependencies": {
@@ -95,11 +97,11 @@
             }
           ]
         },
-        "description": "Fork of LavX vladoon 0.1.3 with proxy support: vladoon.com 403-blocks the Unraid host IP, so every request goes through a forward-proxy pool (default http://haproxy-proxy:8080) that rotates exit IPs, with bounded retries (403/429/5xx/network) so one flaky upstream cannot fail the search. Season-pack and member-pick logic unchanged from upstream.",
+        "description": "Fork of LavX vladoon 0.1.3 with proxy support: vladoon.com 403-blocks the host's public IP, so every request goes through the forward proxy configured via the required proxy_url setting (no default is embedded), with bounded retries (403/429/5xx/network) so one flaky upstream cannot fail the search. Season-pack and member-pick logic unchanged from upstream.",
         "entry_class": "VladoonProvider",
         "entry_module": "provider",
         "files": {
-          "provider.py": "9ddc6772ecf7cc0fec639b8b05ebbdea3fed30dea49e8fb391dc590233f61b98"
+          "provider.py": "02bd8619787a75a58afd7705b0bff3566054152b8e67588b85753546050f740a"
         },
         "languages": [
           "bul"
@@ -121,7 +123,7 @@
           "movie",
           "episode"
         ],
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     }
   ],

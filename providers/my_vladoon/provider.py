@@ -7,13 +7,13 @@ canonical ``vladoon.com`` host, so this provider talks to the canonical
 domain directly and skips the redirect hop.
 
 my_vladoon fork (Dec 2026): vladoon.com's nginx returns 403 FORBIDDEN
-to the Unraid host's public IP (verified 2026-12-26: direct request ->
-403, the same request through the proxy pool -> 200). Every request
-here therefore goes through a forward-proxy pool (haproxy-proxy;
-default http://haproxy-proxy:8080) that rotates exit IPs, with bounded
-retries so one flaky upstream cannot fail the whole search. Everything
-else — matching, scoring, season packs, member selection — is unchanged
-from upstream LavX vladoon 0.1.3.
+to the host's public IP (verified 2026-12-26: direct request -> 403,
+the same request through a forward-proxy pool -> 200). Every request
+here therefore goes through the forward proxy configured via the
+provider's ``proxy_url`` setting (required; no default is embedded),
+with bounded retries so one flaky upstream cannot fail the whole
+search. Everything else — matching, scoring, season packs, member
+selection — is unchanged from upstream LavX vladoon 0.1.3.
 """
 
 import base64
@@ -45,13 +45,13 @@ MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024
 # The host rejects archives with more members than this guard, so a download
 # above it could never be accepted either.
 MAX_ARCHIVE_MEMBERS = 5000
-# vladoon.com 403-blocks the Unraid host's public IP, so every request goes
-# through a forward-proxy pool that rotates exit IPs; an explicit empty
-# config value means "direct" (debugging only — it will 403).
-DEFAULT_PROXY_URL = "http://haproxy-proxy:8080"
+# vladoon.com 403-blocks the host's public IP, so every request goes
+# through the forward proxy configured via the ``proxy_url`` setting
+# (required — no default is embedded); an explicit empty config value
+# means "direct" (debugging only — it will 403).
 # The pool's upstreams are free proxies and flaky: one may be down,
 # rate-limited, or IP-blocked by the site while another works. Retry with
-# backoff; haproxy's round-robin gives each attempt a different exit IP.
+# backoff; the pool's round-robin gives each attempt a different exit IP.
 # 403/429 are exit-specific and retriable; other 4xx are definitive (bad
 # item id); 5xx covers proxy and site failures.
 _HTTP_ATTEMPTS = 3
@@ -1443,13 +1443,18 @@ class VladoonProvider:
     def _proxy_for(self, config):
         """Resolve the forward proxy for one request.
 
-        A missing config key falls back to the pool default; an explicit
-        empty string means "direct" — which vladoon.com 403-blocks — and
-        exists only for debugging.
+        ``proxy_url`` is a required setting (no default is embedded in the
+        code): the site 403-blocks direct requests, so a missing value is
+        a setup error and fails loudly. An explicit empty string means
+        "direct" — which will 403 — and exists only for debugging.
         """
         config = config or {}
         if config.get("proxy_url") is None:
-            return DEFAULT_PROXY_URL
+            raise ValueError(
+                "my_vladoon requires the proxy_url setting "
+                "(forward proxy for vladoon.com); set it in the provider's "
+                "Proxy URL configuration"
+            )
         return str(config.get("proxy_url") or "").strip() or None
 
     def _http_get(self, url, timeout=HTTP_TIMEOUT_SECONDS, max_bytes=MAX_SEARCH_BYTES,
@@ -1477,7 +1482,7 @@ class VladoonProvider:
         # bounded so a runaway response cannot buffer unbounded memory in
         # the worker (a download above the host's archive cap could never
         # be accepted anyway). The pool's upstreams are flaky, so retry a
-        # bounded number of times — haproxy round-robins the attempt onto
+        # bounded number of times — the pool round-robins the attempt onto
         # a different exit IP.
         body = None
         last_error = None
